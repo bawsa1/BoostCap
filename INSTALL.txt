@@ -1,0 +1,72 @@
+BoostCaps — installation XAMPP
+==============================
+1. Copier le dossier dans htdocs (déjà fait si vous lisez ce fichier ici).
+2. Démarrer Apache et MySQL dans le panneau XAMPP.
+3. Ouvrir phpMyAdmin → Importer le fichier sql/schema.sql (crée la base boostcaps et les tables).
+4. Éditer config/config.php si besoin : mot de passe MySQL. base_url peut rester vide
+   (détection auto du dossier sous htdocs). Sinon définir le nom du dossier sans slash.
+   Si votre base MySQL existante s’appelle encore boostmali, mettez 'name' => 'boostmali' dans db.
+5. Ouvrir http://localhost/VotreDossier/ (ex. http://localhost/BoostMali/ selon le nom du dossier).
+
+Compte administrateur par défaut : admin / admin123
+→ Changez ce mot de passe en production (phpMyAdmin ou script PHP password_hash).
+
+Bonus d’inscription : config signup_bonus (FCFA). Les tarifs unitaires sont modifiables dans Admin → Tarifs.
+Numéro WhatsApp à l’inscription : si la base existait avant, importez sql/migration_user_whatsapp.sql (adapter USE boostcaps au nom réel de la base).
+
+Tarifs « par 1000 » : si la base avait encore price_per_unit (prix par 1), importez sql/migration_price_per_1000.sql — les anciens tarifs sont convertis (× 1000).
+
+Cryptomus (recharge crypto)
+---------------------------
+1) Importer sql/migration_cryptomus.sql si la base existait déjà avant cette fonction.
+   (Si votre base ne s’appelle pas boostcaps, remplacez USE boostcaps par le nom réel dans le fichier SQL.)
+2) Dans config/config.php, section cryptomus : merchant_uuid, payment_key (tableau marchand).
+3) public_base_url : URL HTTPS publique du site, sans slash final
+   (ex. https://mondomaine.com ou https://mondomaine.com/VotreDossier). Le webhook est :
+   {public_base_url}/webhook_cryptomus.php
+   En local, utilisez ngrok / Cloudflare Tunnel (Cryptomus exige d’appeler votre URL).
+4) fcfa_per_unit : combien de FCFA pour 1 unité de invoice_currency (ex. 600 = 1 USD).
+5) Optionnel : liste blanche IP 91.227.144.54 sur le firewall (doc Cryptomus).
+
+Panneau SMM (commandes auto sur un autre site)
+----------------------------------------------
+1) Importer sql/migration_smm_api.sql (colonnes external_order_id, provider_error, statut failed).
+2) Dans config/config.php → smm_api : enabled = true, api_url (ex. https://votrepanneau.com/api/v2),
+   api_key, et service_map : chaque clé (followers, likes, views) = ID ou nom exact du service sur le panneau (selon leur API).
+3) Format attendu : POST form (key, action=add, service, link, quantity) — standard Perfect Panel.
+   Si votre API diffère, adaptez includes/smm_provider.php ou utilisez extra_post_params.
+4) refund_on_fail : si true, erreur API = annulation + remboursement client automatique.
+
+WhatsApp support
+----------------
+Dans config/config.php → whatsapp : renseignez phone (chiffres + indicatif).
+Laissez phone vide pour masquer le bouton. Optionnel : label, default_message.
+
+Notifications admin (téléphone)
+-------------------------------
+À chaque nouvelle commande ou recharge crypto payée, une alerte peut être envoyée.
+
+• Telegram : telegram_enabled = true, renseignez telegram_bot_token
+  et telegram_chat_id (voir @BotFather et getUpdates sur l’API Telegram).
+
+• ntfy : installez l’application ntfy, créez un topic ; ntfy_enabled = true, ntfy_topic = le nom
+  du topic, ntfy_server par défaut https://ntfy.sh (ou votre serveur).
+
+Vous pouvez activer les deux en parallèle.
+
+Factures
+--------
+Page « Mes factures » : factures.php — commandes et recharges crypto payées.
+Personnalisez l’en-tête vendeur dans config/config.php → invoice (nom, adresse, e-mail, NIF, mentions légales).
+Impression / PDF : bouton sur la page facture ou Ctrl+P (enregistrer en PDF).
+
+Orange Money Mali (compte marchand)
+------------------------------------
+1) Souscription « Web Payment » / marchand auprès d’Orange Mali + compte développeur
+   https://developer.orange.com/ — les paiements sont versés sur le compte professionnel
+   lié à merchant_key (ce n’est pas un simple transfert vers votre numéro perso).
+2) Importer sql/migration_orange_money.sql
+3) config/config.php → orange_money : client_id, client_secret, merchant_key, public_base_url (HTTPS),
+   country_code ml (ou dev pour sandbox).
+4) Webhook : {public_base_url}/webhook_orange_money.php — déclaré automatiquement à la création du paiement.
+5) Page client : recharge_orange.php (lien depuis Recharger).

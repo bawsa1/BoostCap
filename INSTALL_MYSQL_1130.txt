@@ -1,0 +1,31 @@
+Erreur : Host 'localhost' is not allowed (1130) + phpMyAdmin controluser
+============================================================================
+
+Sur votre machine, la cause était double :
+1) Table système MariaDB mysql.global_priv corrompue (checksum Aria).
+2) Après réparation, il ne restait plus que l’utilisateur pma : le compte root
+   avait disparu, donc toute connexion en root était refusée.
+
+Ce qui a été fait automatiquement (résumé) :
+- Démarrage avec skip-grant-tables
+- mysqlcheck --repair mysql
+- Recréation de root@localhost, root@127.0.0.1, root@::1 et pma@localhost
+- Redémarrage normal sans skip-grant-tables (ligne retirée de my.ini)
+
+Si le problème revient :
+------------------------
+1) Arrêter MySQL (XAMPP).
+2) Dans C:\xampp\mysql\bin\my.ini, sous [mysqld], ajouter une ligne :
+   skip-grant-tables
+3) Démarrer MySQL.
+4) Invite de commandes :
+   C:\xampp\mysql\bin\mysqlcheck.exe -u root --repair mysql
+   C:\xampp\mysql\bin\mysql.exe -u root < C:\xampp\htdocs\VotreDossierProjet\sql\fix_mysql_hosts.sql
+5) Arrêter MySQL, supprimer skip-grant-tables dans my.ini, redémarrer.
+
+phpMyAdmin « controluser » : si un message subsiste, importer le script SQL
+de configuration des tables avancées (souvent create_tables.sql dans le dossier
+phpMyAdmin de XAMPP), ou dans config.inc.php commenter controluser et les
+lignes pmadb / pma__* pour n’utiliser que l’auth simple.
+
+Pensez à définir un mot de passe root en production.

@@ -1,0 +1,9 @@
+# Ne jamais commiter les secrets (DB, Cryptomus, panneau SMM, etc.)
+/config/config.php
+
+# Archives / bruit local
+*.zip
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
